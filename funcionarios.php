@@ -28,6 +28,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Exclui o funcionário (só se ele nunca registrou triagem ou consulta).
+    if ($acao === 'excluir' && $id > 0) {
+        $alvo = $pdo->prepare("SELECT f.nome, c.perfil FROM funcionarios f JOIN cargos c ON c.id = f.cargo_id WHERE f.id = ?");
+        $alvo->execute([$id]);
+        $alvo = $alvo->fetch();
+        $outros = 0;
+        if ($alvo && $alvo['perfil'] === 'Administrador') {
+            $o = $pdo->prepare("SELECT COUNT(*) FROM funcionarios f JOIN cargos c ON c.id = f.cargo_id
+                                 WHERE c.perfil = 'Administrador' AND f.status = 'Ativo' AND f.id <> ?");
+            $o->execute([$id]);
+            $outros = (int)$o->fetchColumn();
+        }
+        if ($id === (int)$_SESSION['usuario_id']) {
+            $mensagem = 'Você não pode excluir a sua própria conta.'; $tipo = 'erro';
+        } elseif (!$alvo) {
+            $mensagem = 'Funcionário não encontrado.'; $tipo = 'erro';
+        } elseif ($alvo['perfil'] === 'Administrador' && $outros === 0) {
+            $mensagem = 'O sistema precisa de pelo menos um administrador ativo.'; $tipo = 'erro';
+        } else {
+            try {
+                $pdo->prepare("DELETE FROM funcionarios WHERE id = ?")->execute([$id]);
+                $mensagem = 'Funcionário excluído.';
+            } catch (PDOException $e) {
+                $mensagem = $alvo['nome'] . ' já tem triagens ou consultas registradas e não pode ser excluído. Use "Inativar" para bloquear o acesso.';
+                $tipo = 'erro';
+            }
+        }
+    }
+
     if ($acao === 'salvar') {
         $d = [];
         foreach (['nome', 'sobrenome', 'numero_conselho', 'celular', 'email'] as $c) {
@@ -60,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erro = 'Escolha o status.';
         } elseif (strlen($d['cpf']) !== 11) {
             $erro = 'O CPF deve ter 11 números.';
-        } elseif (strlen($d['cns']) !== 15) {
+        } elseif ($d['cns'] !== '' && strlen($d['cns']) !== 15) {
             $erro = 'O CNS deve ter 15 números.';
         } elseif (!filter_var($d['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($d['email']) > 32) {
             $erro = 'E-mail inválido. Use no máximo 32 caracteres (é o limite do campo de login).';
@@ -83,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $sql = "UPDATE funcionarios SET nome=?, sobrenome=?, data_nascimento=?, genero=?, cpf=?,
                                    cargo_id=?, numero_conselho=?, cns=?, celular=?, email=?, status=?, data_cadastro=?";
                     $p = [$d['nome'], $d['sobrenome'], $d['data_nascimento'], $d['genero'], $d['cpf'],
-                          $d['cargo_id'], $d['numero_conselho'], $d['cns'], $d['celular'], $d['email'],
+                          $d['cargo_id'], $d['numero_conselho'], ($d['cns'] ?: null), $d['celular'], $d['email'],
                           $d['status'], $d['data_cadastro']];
                     if ($senha !== '') {
                         $sql .= ", senha=?";
@@ -99,12 +128,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 numero_conselho, cns, celular, email, senha, status, data_cadastro)
                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
                         ->execute([$d['nome'], $d['sobrenome'], $d['data_nascimento'], $d['genero'], $d['cpf'],
-                                   $d['cargo_id'], $d['numero_conselho'], $d['cns'], $d['celular'], $d['email'],
+                                   $d['cargo_id'], $d['numero_conselho'], ($d['cns'] ?: null), $d['celular'], $d['email'],
                                    password_hash($senha, PASSWORD_DEFAULT), $d['status'], $d['data_cadastro']]);
                     $mensagem = 'Funcionário cadastrado com sucesso!';
                 }
             } catch (PDOException $e) {
-                $mensagem = 'Erro ao salvar: CPF, CNS ou e-mail já cadastrado.'; $tipo = 'erro';
+                $mensagem = mensagemErroSalvar($e); $tipo = 'erro';
                 $dados = $_POST; $idForm = $id;
             }
         }
@@ -170,7 +199,7 @@ require __DIR__ . '/topo.php';
       </select>
     </label>
     <label>Nº do conselho <input type="text" name="numero_conselho" maxlength="30" required value="<?= v($dados, 'numero_conselho') ?>"></label>
-    <label>CNS (15 números) <input type="text" name="cns" maxlength="18" required value="<?= v($dados, 'cns') ?>"></label>
+    <label>CNS (15 números, opcional) <input type="text" name="cns" maxlength="18" value="<?= v($dados, 'cns') ?>"></label>
     </div></fieldset>
     <fieldset class="grupo"><legend>Contato e acesso ao sistema</legend><div class="campos">
     <label>Celular <input type="text" name="celular" maxlength="15" required value="<?= v($dados, 'celular') ?>"></label>
@@ -225,6 +254,14 @@ require __DIR__ . '/topo.php';
             <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
             <button type="submit" class="link"><?= $f['status'] === 'Ativo' ? 'Inativar' : 'Ativar' ?></button>
           </form>
+          <?php if ((int)$f['id'] !== (int)$_SESSION['usuario_id']): ?>
+          <form method="POST" action="funcionarios.php" class="inline"
+                onsubmit="return confirm('Excluir este funcionário de vez? Esta ação não pode ser desfeita.');">
+            <input type="hidden" name="acao" value="excluir">
+            <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
+            <button type="submit" class="link perigo">Excluir</button>
+          </form>
+          <?php endif; ?>
         </td>
       </tr>
     <?php endforeach; ?>

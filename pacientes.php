@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erro = 'Escolha o gênero.';
         } elseif (!cpfValido($d['cpf'])) {
             $erro = 'CPF inválido: confira os 11 números.';
-        } elseif (strlen($d['cns']) !== 15) {
+        } elseif ($d['cns'] !== '' && strlen($d['cns']) !== 15) {
             $erro = 'O CNS (cartão do SUS) deve ter 15 números.';
         } elseif (!filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
             $erro = 'E-mail inválido.';
@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $escolaridade = $d['escolaridade'] !== '' ? $d['escolaridade'] : null;
             $responsavel  = $d['nome_responsavel'] !== '' ? $d['nome_responsavel'] : null;
-            $p = [$d['nome'], $d['cns'], $d['data_nascimento'], $d['genero'], $d['cpf'], $d['endereco'],
+            $p = [$d['nome'], ($d['cns'] ?: null), $d['data_nascimento'], $d['genero'], $d['cpf'], $d['endereco'],
                   $d['estado_civil_id'], $d['telefone'], $d['email'], $d['naturalidade_id'], $d['nome_mae'],
                   $escolaridade, $responsavel];
             try {
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_GET['q'] = $d['cpf'];
                 }
             } catch (PDOException $e) {
-                $mensagem = 'Erro ao salvar: já existe paciente com este CPF ou CNS.'; $tipo = 'erro';
+                $mensagem = mensagemErroSalvar($e); $tipo = 'erro';
                 $dados = $_POST; $idForm = $id;
             }
         }
@@ -170,7 +170,7 @@ require __DIR__ . '/topo.php';
 
     <fieldset class="grupo"><legend>Documentos</legend><div class="campos">
       <label>CPF <input type="text" name="cpf" maxlength="14" required inputmode="numeric" placeholder="000.000.000-00" value="<?= v($dados, 'cpf') ?>"></label>
-      <label>CNS (cartão do SUS) <input type="text" name="cns" maxlength="18" required inputmode="numeric" placeholder="15 números" value="<?= v($dados, 'cns') ?>"></label>
+      <label>CNS (cartão do SUS, opcional) <input type="text" name="cns" maxlength="18" inputmode="numeric" placeholder="15 números" value="<?= v($dados, 'cns') ?>"></label>
     </div></fieldset>
 
     <fieldset class="grupo"><legend>Contato e família</legend><div class="campos">

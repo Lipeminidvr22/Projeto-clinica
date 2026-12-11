@@ -84,7 +84,7 @@ require __DIR__ . '/topo.php';
     <div><dt>Idade</dt><dd><?= idade($paciente['data_nascimento']) ?> anos <small class="apoio">(<?= h(dataBr($paciente['data_nascimento'])) ?>)</small></dd></div>
     <div><dt>Gênero</dt><dd><?= h($paciente['genero']) ?></dd></div>
     <div><dt>CPF</dt><dd><?= h(cpfFormatado($paciente['cpf'])) ?></dd></div>
-    <div><dt>CNS</dt><dd><?= h($paciente['cns']) ?></dd></div>
+    <div><dt>CNS</dt><dd><?= h($paciente['cns'] ?: 'Não informado') ?></dd></div>
     <div><dt>Telefone</dt><dd><?= h($paciente['telefone']) ?></dd></div>
     <div><dt>Naturalidade</dt><dd><?= h($paciente['cidade'] . ' - ' . $paciente['sigla']) ?></dd></div>
     <div><dt>Mãe</dt><dd><?= h($paciente['nome_mae']) ?></dd></div>

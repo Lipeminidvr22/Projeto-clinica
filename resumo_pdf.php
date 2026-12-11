@@ -98,7 +98,7 @@ $dadosPaciente = [
     'Idade' => idade($at['data_nascimento']) . ' anos (' . dataBr($at['data_nascimento']) . ')',
     'Gênero' => $at['genero'],
     'CPF' => cpfFormatado($at['cpf']),
-    'CNS' => $at['cns'],
+    'CNS' => $at['cns'] ?: 'Não informado',
     'Telefone' => $at['telefone'],
     'Nome da mãe' => $at['nome_mae'],
 ];

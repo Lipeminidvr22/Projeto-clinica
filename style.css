@@ -317,3 +317,5 @@ td button.link.destaque:hover{background:var(--marca-escura);color:#fff}
 
 .contagem{text-align:right}
 .contagem.no-limite{font-weight:700;color:var(--tinta)}
+
+.link.perigo{color:#b3261e}

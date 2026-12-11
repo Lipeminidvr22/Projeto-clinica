@@ -108,7 +108,7 @@ require __DIR__ . '/topo.php';
       <div><dt>Nome</dt><dd><?= h($atual['nome']) ?></dd></div>
       <div><dt>Idade</dt><dd><?= idade($atual['data_nascimento']) ?> anos</dd></div>
       <div><dt>Gênero</dt><dd><?= h($atual['genero']) ?></dd></div>
-      <div><dt>CNS</dt><dd><?= h($atual['cns']) ?></dd></div>
+      <div><dt>CNS</dt><dd><?= h($atual['cns'] ?: 'Não informado') ?></dd></div>
       <div><dt>Risco</dt><dd><span class="etiqueta <?= classeRisco($atual['risco']) ?>"><?= h($atual['risco']) ?></span></dd></div>
     </dl>
     <p class="apoio"><a href="historico.php?paciente=<?= (int)$atual['paciente_id'] ?>">Ver atendimentos anteriores deste paciente</a></p>

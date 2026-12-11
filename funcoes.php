@@ -134,3 +134,22 @@ function buscarPacientes(PDO $pdo, $q, $limite = 30) {
     $st->execute($par);
     return $st->fetchAll();
 }
+
+// Explica o erro de verdade, em vez de dizer sempre "já cadastrado".
+function mensagemErroSalvar(PDOException $e): string
+{
+    $cod = (int)($e->errorInfo[1] ?? 0);
+    $texto = $e->getMessage();
+    if ($cod === 1062) {
+        $rotulos = ['cpf' => 'CPF', 'cns' => 'CNS', 'email' => 'e-mail'];
+        if (preg_match("/for key '(?:[^'.]*\\.)?([^']+)'/", $texto, $m) && isset($rotulos[$m[1]])) {
+            return 'Erro ao salvar: este ' . $rotulos[$m[1]] . ' já está cadastrado.';
+        }
+        return 'Erro ao salvar: CPF, CNS ou e-mail já cadastrado.';
+    }
+    if ($cod === 1048 && stripos($texto, 'cns') !== false) {
+        return 'Erro ao salvar: o banco ainda exige o CNS. Rode o arquivo atualizar_cns_opcional.sql no phpMyAdmin (uma vez).';
+    }
+    error_log('Erro ao salvar: ' . $texto);
+    return 'Erro ao salvar. Verifique os dados e tente de novo.';
+}

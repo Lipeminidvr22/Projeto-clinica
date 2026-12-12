@@ -7,3 +7,5 @@ Enfermeiro: wanderson@sga.com Senha: wanderson123
 Recepcionista: helica@sga.com Senha: helica123
 Médico: sofia@sga.com Senha: sofia123
 Médico 2: bruno@sga.com Senha: bruno123
+
+O arquivo .bat é para o processo de backup a cada duas horas.
